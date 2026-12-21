@@ -11,3 +11,4 @@ htmlcov/
 dist/
 build/
 node_modules/
+.vscode/
