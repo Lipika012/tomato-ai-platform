@@ -1,9 +1,14 @@
-from fastapi import FastAPI, HTTPException
+import json
+
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 from sqlalchemy import create_engine, text
 from redis import Redis
 
 from backend.app.config import settings
-
+from backend.app.gateway.schemas import ChatCompletionRequest
+from backend.app.providers.registry import provider_registry
+from backend.app.gateway.auth import authenticate_team
 
 app = FastAPI(
     title=settings.app_name,
@@ -74,3 +79,56 @@ def readiness_check():
         "status": "ready",
         "services": services,
     }
+@app.post("/v1/chat/completions")
+async def chat_completions(
+    request: ChatCompletionRequest,
+    team_id: str = Depends(authenticate_team),
+):
+    # Select provider based on requested model
+    try:
+        provider = provider_registry.get_provider(request.model)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        )
+
+    # Handle non-streaming response
+    if not request.stream:
+        try:
+            return await provider.generate(request)
+
+        except RuntimeError:
+            raise HTTPException(
+                status_code=503,
+                detail="LLM provider is not configured.",
+            )
+
+        except Exception:
+            raise HTTPException(
+                status_code=502,
+                detail="LLM provider request failed.",
+            )
+
+    # Handle streaming response
+    async def stream_response():
+        try:
+            async for chunk in provider.generate_stream(request):
+                yield f"data: {json.dumps(chunk)}\n\n"
+
+            yield "data: [DONE]\n\n"
+
+        except Exception:
+            error = {
+                "error": {
+                    "message": "LLM streaming request failed.",
+                    "type": "provider_error",
+                }
+            }
+            yield f"data: {json.dumps(error)}\n\n"
+            yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        stream_response(),
+        media_type="text/event-stream",
+    )
