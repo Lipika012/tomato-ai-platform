@@ -1,6 +1,15 @@
-from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, String
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    String,
+    Integer,
+    Numeric,
+    ForeignKey,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database.base import Base
@@ -29,6 +38,116 @@ class Team(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
+        nullable=False,
+    )
+
+    token_budget: Mapped[int] = mapped_column(
+        Integer,
+        default=1_000_000,
+        nullable=False,
+    )
+
+    tokens_used: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    tokens_reserved: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    monthly_budget_inr: Mapped[Decimal] = mapped_column(
+        Numeric(14, 6),
+        default=Decimal("5000.000000"),
+        nullable=False,
+    )
+
+    monthly_spend_inr: Mapped[Decimal] = mapped_column(
+        Numeric(14, 6),
+        default=Decimal("0.000000"),
+        nullable=False,
+    )
+
+    spend_reserved_inr: Mapped[Decimal] = mapped_column(
+        Numeric(14, 6),
+        default=Decimal("0.000000"),
+        nullable=False,
+    )
+
+    requests_per_minute: Mapped[int] = mapped_column(
+        Integer,
+        default=60,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class UsageRecord(Base):
+    __tablename__ = "usage_records"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    team_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("teams.team_id"),
+        nullable=False,
+        index=True,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+
+    prompt_tokens: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    completion_tokens: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    total_tokens: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    cost_inr: Mapped[Decimal] = mapped_column(
+        Numeric(12, 6),
+        default=Decimal("0.000000"),
+        nullable=False,
+    )
+
+    latency_ms: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
         nullable=False,
     )
 

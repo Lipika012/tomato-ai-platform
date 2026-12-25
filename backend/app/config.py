@@ -1,3 +1,6 @@
+
+from decimal import Decimal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +20,18 @@ class Settings(BaseSettings):
 
     default_llm_provider: str = "openai"
     request_timeout_seconds: int = 30
+
+    # Model pricing: USD per 1 million tokens.
+    # None means pricing has not been configured.
+    openai_gpt_4o_mini_input_usd_per_1m: Decimal | None = None
+    openai_gpt_4o_mini_output_usd_per_1m: Decimal | None = None
+
+    gemini_2_5_flash_input_usd_per_1m: Decimal | None = None
+    gemini_2_5_flash_output_usd_per_1m: Decimal | None = None
+
+    # INR conversion rate: INR per 1 USD.
+    # None means conversion has not been configured.
+    usd_to_inr: Decimal | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
