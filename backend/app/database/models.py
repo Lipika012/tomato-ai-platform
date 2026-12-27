@@ -9,8 +9,10 @@ from sqlalchemy import (
     Integer,
     Numeric,
     ForeignKey,
+    Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
+from pgvector.sqlalchemy import Vector
 
 from backend.app.database.base import Base
 
@@ -149,6 +151,51 @@ class UsageRecord(Base):
     status: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class SemanticCacheEntry(Base):
+    __tablename__ = "semantic_cache_entries"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    team_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("teams.team_id"),
+        nullable=False,
+        index=True,
+    )
+
+    prompt_hash: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        index=True,
+    )
+
+    embedding = mapped_column(
+        Vector(1536),
+        nullable=True,
+    )
+
+    response_json: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

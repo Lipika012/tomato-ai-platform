@@ -1,15 +1,18 @@
 
+from contextlib import asynccontextmanager
 import json
 import logging
 import time
 from decimal import Decimal
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from redis import Redis
 from sqlalchemy import create_engine, text
 
 from backend.app.config import settings
+from backend.app.database.init_db import create_tables
 from backend.app.database.models import Team
 from backend.app.database.session import SessionLocal
 from backend.app.gateway.auth import authenticate_team
@@ -33,11 +36,33 @@ from backend.app.providers.registry import provider_registry
 
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        create_tables()
+        logger.info("Database initialization completed during startup.")
+    except Exception:
+        logger.exception("Database initialization failed during startup.")
+        raise
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
     debug=settings.debug,
+    lifespan=lifespan,
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 engine = create_engine(settings.database_url)
 

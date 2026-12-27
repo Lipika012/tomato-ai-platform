@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     request_timeout_seconds: int = 30
 
     # Model pricing: USD per 1 million tokens.
+    fallback_gpt_4o_mini: str = ""
+    fallback_gemini_2_5_flash: str = ""
+
     # None means pricing has not been configured.
     openai_gpt_4o_mini_input_usd_per_1m: Decimal | None = None
     openai_gpt_4o_mini_output_usd_per_1m: Decimal | None = None
@@ -39,6 +42,11 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+    semantic_cache_enabled: bool = False
+    semantic_cache_threshold: float = 0.8
+    semantic_cache_ttl_seconds: int = 3600
+    cors_origins: list[str] = ["http://localhost:3000"]
+
 
 
 settings = Settings()
